@@ -4,7 +4,7 @@ const {sendVerificationEmail} = require('../utils/emailService');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 
-
+// Stores a new token and returns the access token as a cookie
 const sendTokenResponse = async(user, statusCode, res)=>{
     const accessToken = jwt.sign(
         { id: user._id, role: user.role},
@@ -45,7 +45,7 @@ const sendTokenResponse = async(user, statusCode, res)=>{
     });
 };
 
-
+// Registers user as well as sends a verification email
 exports.register = async(req, res, next) => {
 
     const errors = validationResult(req);
@@ -82,7 +82,7 @@ exports.register = async(req, res, next) => {
     }
 };
 
-// Verify email 
+// Uses a token sent to the user's email to verify their account
 exports.verifyEmail = async (req, res, next)=>{
    try{
      const {token} = req.params;
@@ -119,7 +119,7 @@ exports.verifyEmail = async (req, res, next)=>{
    }
 };
 
-// resent verification
+// Upon request, a new verification token will be sent to the user's email
 exports.resendVerification = async(req, res, next)=>{
     try{
         const user = await userSchema.findOne({email: req.body.email});
@@ -141,7 +141,7 @@ exports.resendVerification = async(req, res, next)=>{
     }
 };
 
-// login validation
+// Checks if the user's email and password match, and then gives them a login token
 exports.login = async (req, res, next) => {
     try{
         const {email, password} = req.body;
