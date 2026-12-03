@@ -34,7 +34,8 @@ const sendTokenResponse = async(user, statusCode, res)=>{
     .cookie("token", accessToken, cookieOptions)
     .json({
         success: true, 
-        accessToken, 
+        accessToken,
+        refreshToken, 
         user: {
             id: user._id,
             name: user.name,
@@ -57,13 +58,14 @@ exports.register = async(req, res, next) => {
         const{name, email, password} = req.body;
 
         const userExists = await userSchema.findOne({email});
-        if(userExists) return res.status(400).json({success: false, message: 
+        if(userExists) 
+            return res.status(400).json({success: false, message: 
             "User already exists"})
 
             const user = await userSchema.create({name, email, password});
             const verificationToken = user.getEmailVerificationToken();
 
-            user.save();
+            await user.save();
 
             const verificationUrl = `${process.env.FRONTEND_URL}/verify-email/${verificationToken}`;
             
@@ -71,7 +73,7 @@ exports.register = async(req, res, next) => {
                 await sendVerificationEmail(user, verificationUrl);
                 res.status(201).json({success: true, message: "Check your email"})
             }catch(error){
-                user.verificationToken=undefined;
+                user.emailVerificationToken=undefined;
                 user.emailVerificationExpire=undefined;
                 await user.save({validateBeforeSave: false})
                 return res.status(500).json({success: false, message: "email could not be sent" });
@@ -90,8 +92,6 @@ exports.verifyEmail = async (req, res, next)=>{
     //hash the token from the url
     const hashedToken = crypto.createHash("sha256").update(token).digest("hex");;
     
-    console.log("Token from URL:", token);
-    console.log("Generated Hash", hashedToken);
 
     // search using hashed version of token
     const user = await userSchema.findOne({
@@ -115,7 +115,7 @@ exports.verifyEmail = async (req, res, next)=>{
         message: "Email verified successfully"
     });
    }catch(error){
-        next(next);
+        next(error);
    }
 };
 
@@ -161,8 +161,44 @@ exports.login = async (req, res, next) => {
 
 exports.logout = async (req, res)=>{
     res.cookie("token", "none", {
-        expires: new Date(Date.now() + 10 * 10000),
+        expires: new Date(Date.now() + 10 * 1000),
         httpOnly: true,
     });
     res.status(200).json({success: true, message: "logged out"});
+};
+
+exports.refreshToken = async (req, res, next) => { 
+    const { refreshToken } = req.body;
+
+    if (!refreshToken) 
+        return res.status(401).json({
+        success: false, 
+        message: "No token",
+    });
+
+    try {
+
+        const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_TOKEN);
+        const user = await user.findById(decoded.id);
+
+        if (!user || user.refreshToken !== refreshToken) {
+            return res.status(401).json({
+            success: false, 
+            message: "Invalid refresh token"
+            });
+        }
+        
+        const accessToken = jwt.sign(
+            { id: user._id, role: user.role },
+            process.env.JWT_SECRET,
+            { expiresIn: process.env.JWT_EXPIRE },
+        );
+
+        res.json({success: true, accessToken });
+
+    } catch(error) {
+        res.status(401).json({
+            success: false, 
+            message: "Invalid refresh token"});
+    }
 };

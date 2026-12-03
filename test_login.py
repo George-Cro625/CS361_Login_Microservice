@@ -9,7 +9,7 @@ register_url = f"{base_url}/register"
 reg_payload = {
     "name": "George 'Test User' Cross",
     "email": "crossgeorge625@gmail.com",
-    "password": "admin",
+    "password": "admin12",
 }
 
 print("Registering test user...")
@@ -28,7 +28,7 @@ except urllib.error.HTTPError as e:
 login_url = f"{base_url}/login"
 login_payload = {
     "email": "crossgeorge625@gmail.com",
-    "password": "admin123456",
+    "password": "admin12",
 }
 
 print("\nAttempting login...")
