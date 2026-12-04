@@ -1,6 +1,6 @@
 const userSchema = require('../models/userSchema');
 const {validationResult} = require('express-validator');
-const {sendVerificationEmail} = require('../utils/emailService');
+const {sendVerificationEmail, sendPasswordResetEmail} = require('../utils/emailService');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 
@@ -167,6 +167,7 @@ exports.logout = async (req, res)=>{
     res.status(200).json({success: true, message: "logged out"});
 };
 
+// refresh token
 exports.refreshToken = async (req, res, next) => { 
     const { refreshToken } = req.body;
 
@@ -179,12 +180,12 @@ exports.refreshToken = async (req, res, next) => {
     try {
 
         const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_TOKEN);
-        const user = await user.findById(decoded.id);
+        const user = await userSchema.findById(decoded.id);
 
         if (!user || user.refreshToken !== refreshToken) {
             return res.status(401).json({
             success: false, 
-            message: "Invalid refresh token"
+            message: "Invalid refresh   token"
             });
         }
         
@@ -194,11 +195,75 @@ exports.refreshToken = async (req, res, next) => {
             { expiresIn: process.env.JWT_EXPIRE },
         );
 
-        res.json({success: true, accessToken });
+        res.json({ success: true, accessToken });
 
     } catch(error) {
+
         res.status(401).json({
             success: false, 
             message: "Invalid refresh token"});
     }
+};
+
+// forgot password
+exports.forgotPassword = async (req, res, next) => {
+    try{
+        const user = await userSchema.findOne({email: req.body.email});
+
+        if(!user) return res.status(404).json({success: false, 
+            message: "User not found"});
+
+            const resetToken = user.getResetPasswordToken();
+            await user.save({validateBeforeSave: false});
+
+            const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+
+            await  sendPasswordResetEmail(user, resetUrl);
+
+            res.status(200).json({success: true, message: "reset email sent"});
+
+    }catch(error){
+        next(error)
+    }
+};
+
+// reset password
+exports.resetPassword = async(req, res, next) =>{
+    try{
+        const hashedToken = crypto.createHash("sha256").update(req.params.token).
+        digest("hex");
+
+        const user = await userSchema.findOne({
+            resetPasswordToken: hashedToken, 
+            resetPasswordExpire: { $gt: Date.now()},
+        });
+
+        if (!user) 
+            return res.status(400).json({success:false, 
+            message: "invalid token"})
+
+            user.password = req.body.password;
+            user.resetPasswordToken = undefined,
+            user.resetPasswordExpire = undefined,
+            await user.save();
+
+            res.status(200).json({
+                success:true,
+                message: "password updated",
+            });
+    }catch(error){
+        next(error)
+    }
+};
+
+exports.getMe = async (req, res) => {
+    res.json({success: true, user: req.user})
+};
+
+exports.userDashboard = async (req, res) => {
+    res.json({success: true, message: "User Dashboard"})
+};
+
+exports.adminDashboard = async (req, res) => {
+    res.json({success: true, message: "Admin Dashboard"})
 };
