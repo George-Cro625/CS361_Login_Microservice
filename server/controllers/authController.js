@@ -51,7 +51,7 @@ exports.register = async(req, res, next) => {
 
     const errors = validationResult(req);
     if(!errors.isEmpty()) 
-        return res.status(400).json({succes: false, errors: errors.array()});
+        return res.status(400).json({success: false, errors: errors.array()});
 
     try{
 
@@ -130,8 +130,7 @@ exports.resendVerification = async(req, res, next)=>{
     const verificationToken = user.getEmailVerificationToken();
     await user.save({validateBeforeSave: false});
 
-    const verificationUrl = `${process.env.FRONTEND_URL}/verify-email/
-    ${verificationToken}`;
+    const verificationUrl = `${process.env.FRONTEND_URL}/verify-email/${verificationToken}`;
 
     await sendVerificationEmail(user, verificationUrl);
     res.status(200).json({success: true, message: "Email resent"});

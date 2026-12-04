@@ -22,7 +22,7 @@ const errorHandler = (err, req, res, next) => {
     }
 
     // mongoose duplicate key errors
-    if(err.name === 11000){
+    if(err.code === 11000){
         const filed = Object.keys(err.keyValue)[0];
         const message = `${filed.charAt(0).toUpperCase()+ filed.slice(1)}
         Already exists`;
@@ -61,7 +61,7 @@ const errorHandler = (err, req, res, next) => {
 };
 
 const notFound = (req, res, next) => {
-    const error = new ErrorResponse(`Route not found - ${req.originalRUl}`, 404);
+    const error = new ErrorResponse(`Route not found - ${req.originalUrl}`, 404);
     next(error);
 };
 

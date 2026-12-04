@@ -6,7 +6,7 @@ exports.getProfile = async(req, res,) => {
         const user = await User.findById(req.user.id)
 
         if(!user){
-            return status(404).json({
+            return res.status(404).json({
                 success: false, 
                 message: "User not found"
             });
@@ -19,7 +19,7 @@ exports.getProfile = async(req, res,) => {
                 name: user.name,
                 email: user.email,
                 role: user.role, 
-                isEmailVerified: user.isEmailVerified.valueOf,
+                isEmailVerified: user.isEmailVerified,
                 createdAt: user.createdAt
             },
         });
